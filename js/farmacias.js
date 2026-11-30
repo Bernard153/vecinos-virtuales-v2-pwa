@@ -122,9 +122,54 @@
             var res = await supabase.from('farmacia_turnos').delete().eq('id', id);
             if (res.error) { alert('Error: ' + res.error.message); return; }
             VV_farmacias.misTurnos();
+        },
+    // ===== Botón flotante: solo para farmacias =====
+    async function montarBoton(intentos) {
+        intentos = intentos || 0;
+
+        var user = (window.VV_ROLES && VV_ROLES.getCurrentUser())
+                || (window.VV && VV.data && VV.data.user);
+
+        if (!user) {
+            if (intentos < 20) setTimeout(function () { montarBoton(intentos + 1); }, 300);
+            return;
         }
+
+        if (document.getElementById('vv-farmacia-fab')) return;
+
+        var sp = await supabase.from('sponsors')
+            .select('id,rubro,approved,active')
+            .eq('user_id', user.id)
+            .maybeSingle();
+
+        // Solo si el negocio es farmacia
+        if (!sp.data || sp.data.rubro !== 'farmacia') return;
+
+        var b = document.createElement('button');
+        b.id = 'vv-farmacia-fab';
+        b.innerHTML = '💊';
+        b.title = 'Mis turnos de farmacia';
+        b.setAttribute('aria-label', 'Mis turnos de farmacia');
+        b.style.cssText =
+            'position:fixed;bottom:144px;right:16px;width:52px;height:52px;border-radius:50%;' +
+            'border:none;background:linear-gradient(135deg,#ef4444,#b91c1c);color:white;' +
+            'font-size:1.4rem;cursor:pointer;box-shadow:0 4px 14px rgba(239,68,68,.45);z-index:9000;';
+        b.onclick = function () { VV_farmacias.misTurnos(); };
+
+        document.body.appendChild(b);
+    }
+
     };
 
     window.VV = window.VV || {};
     window.VV.farmacias = VV_farmacias;
+    window.VV = window.VV || {};
+    window.VV.farmacias = VV_farmacias;
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { montarBoton(0); });
+    } else {
+        montarBoton(0);
+    }
 })();
+
