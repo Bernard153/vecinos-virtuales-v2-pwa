@@ -621,31 +621,43 @@ VV.banner = {
             overlay.className = 'modal-overlay';
             document.body.appendChild(overlay);
         }
-        
+
         overlay.innerHTML = `
             <div class="modal-form" style="max-width: 600px;">
                 <h3><i class="fas fa-bullhorn"></i> Solicitar ser Anunciante</h3>
                 <p style="color: var(--gray-600); margin-bottom: 1.5rem;">
-                    Tu negocio aparecerá en el banner principal de la aplicación, visible para todos los usuarios del barrio.
+                    Tu negocio aparecerá en la aplicación, visible para todos los usuarios del barrio.
                 </p>
-                
+
                 <form id="sponsor-request-form">
                     <div class="form-group">
                         <label>Nombre del Negocio *</label>
                         <input type="text" id="sponsor-name" required placeholder="Ej: Panadería El Sol">
                     </div>
-                    
+
+                    <div class="form-group">
+                        <label>Rubro *</label>
+                        <select id="sponsor-rubro" required>
+                            <option value="comercio">🛒 Comercio</option>
+                            <option value="gastronomia">🍽️ Gastronomía</option>
+                            <option value="servicios">🛠️ Servicios</option>
+                            <option value="farmacia">💊 Farmacia</option>
+                            <option value="salud">🏥 Salud</option>
+                            <option value="otro">📦 Otro</option>
+                        </select>
+                    </div>
+
                     <div class="form-group">
                         <label>Descripción *</label>
                         <textarea id="sponsor-description" rows="3" required placeholder="Describe tu negocio y lo que ofreces"></textarea>
                     </div>
-                    
+
                     <div class="form-group">
                         <label>Logo/Emoji *</label>
                         <input type="text" id="sponsor-logo" required placeholder="Ej: 🍞 o URL de imagen" maxlength="100">
                         <small style="color: var(--gray-600);">Puedes usar un emoji o la URL de tu logo</small>
                     </div>
-                    
+
                     <div class="form-group">
                         <label>Nivel de Anuncio *</label>
                         <select id="sponsor-tier" required>
@@ -653,19 +665,18 @@ VV.banner = {
                             <option value="silver">🥈 Plata - Destacado</option>
                             <option value="gold">🥇 Oro - Premium</option>
                         </select>
-                        <small style="color: var(--gray-600);">El nivel afecta el tamaño y posición del anuncio</small>
                     </div>
-                    
+
                     <div class="form-group">
                         <label>Teléfono de Contacto *</label>
                         <input type="tel" id="sponsor-contact" required placeholder="Ej: +54 9 11 1234-5678">
                     </div>
-                    
+
                     <div class="form-group">
                         <label>Sitio Web (opcional)</label>
                         <input type="url" id="sponsor-website" placeholder="https://tu-sitio.com">
                     </div>
-                    
+
                     <div class="form-group">
                         <label>Duración solicitada *</label>
                         <select id="sponsor-duration" required>
@@ -676,13 +687,13 @@ VV.banner = {
                             <option value="365">365 días (1 año)</option>
                         </select>
                     </div>
-                    
+
                     <div style="background: var(--info-blue); color: white; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
                         <p style="margin: 0; font-size: 0.9rem;">
                             <i class="fas fa-info-circle"></i> El administrador revisará tu solicitud y te contactará para coordinar el pago y activación.
                         </p>
                     </div>
-                    
+
                     <div class="form-actions">
                         <button type="button" class="btn-cancel" onclick="VV.banner.closeSponsorRequestForm()">Cancelar</button>
                         <button type="submit" class="btn-save">
@@ -692,42 +703,54 @@ VV.banner = {
                 </form>
             </div>
         `;
-        
+
         overlay.classList.add('active');
-        
-        document.getElementById('sponsor-request-form').onsubmit = (e) => {
+
+        document.getElementById('sponsor-request-form').onsubmit = async (e) => {
             e.preventDefault();
-            
-            const request = {
-                id: VV.utils.generateId(),
+
+            const boton = e.target.querySelector('.btn-save');
+            boton.disabled = true;
+            boton.innerHTML = 'Enviando...';
+
+            const datos = {
+                business_name: document.getElementById('sponsor-name').value.trim(),
                 name: document.getElementById('sponsor-name').value.trim(),
+                rubro: document.getElementById('sponsor-rubro').value,
                 description: document.getElementById('sponsor-description').value.trim(),
                 logo: document.getElementById('sponsor-logo').value.trim(),
                 tier: document.getElementById('sponsor-tier').value,
                 contact: document.getElementById('sponsor-contact').value.trim(),
                 website: document.getElementById('sponsor-website').value.trim(),
                 duration: parseInt(document.getElementById('sponsor-duration').value),
-                userId: VV.data.user.id,
-                userName: VV.data.user.name,
-                userNumber: VV.data.user.unique_number,
+                user_id: VV.data.user.id,
+                user_name: VV.data.user.name,
                 neighborhood: VV.data.neighborhood,
+                neighborhoods: VV.data.neighborhood,
                 status: 'pending',
-                createdAt: new Date().toISOString()
+                approved: false,
+                active: false
             };
-            
-            // Guardar solicitud
-            const requests = JSON.parse(localStorage.getItem('sponsorRequests') || '[]');
-            requests.push(request);
-            localStorage.setItem('sponsorRequests', JSON.stringify(requests));
-            
+
+            const { error } = await supabase.from('sponsors').insert([datos]);
+
+            if (error) {
+                console.error('Error enviando solicitud:', error);
+                alert('No se pudo enviar la solicitud: ' + error.message);
+                boton.disabled = false;
+                boton.innerHTML = '<i class="fas fa-paper-plane"></i> Enviar Solicitud';
+                return;
+            }
+
             VV.banner.closeSponsorRequestForm();
-            VV.utils.showSuccess('Solicitud enviada. El administrador la revisará pronto y te contactará.');
+            VV.utils.showSuccess('Solicitud enviada. El administrador la revisará pronto.');
         };
-        
+
         overlay.onclick = (e) => {
             if (e.target === overlay) VV.banner.closeSponsorRequestForm();
         };
     },
+
     
     closeSponsorRequestForm() {
         const overlay = document.getElementById('sponsor-request-overlay');
