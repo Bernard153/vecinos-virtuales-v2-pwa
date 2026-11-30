@@ -67,9 +67,9 @@
                     .order('created_at', { ascending: false }).limit(9);
                 return (r.data || []).map(function (p) {
                     return {
-                        titulo: pick(p, ['titulo', 'title']) || 'Evento',
-                        sub: pick(p, ['neighborhood', 'barrio']),
-                        img: pick(p, ['imagen_url', 'image_url']),
+                        titulo: p.title || 'Evento',
+                        sub: p.neighborhood || p.type || '',
+                        img: p.media_url || '',
                         emoji: '🎭',
                         grad: 'linear-gradient(135deg,#7c3aed,#db2777)',
                         onclick: "VV.utils.showSection('cultural')"
@@ -90,9 +90,9 @@
                     .order('created_at', { ascending: false }).limit(9);
                 return (r.data || []).map(function (p) {
                     return {
-                        titulo: pick(p, ['titulo', 'title', 'descripcion']) || 'Propuesta',
-                        sub: pick(p, ['neighborhood', 'barrio', 'estado', 'status']),
-                        img: pick(p, ['imagen_url', 'image_url']),
+                        titulo: p.title || 'Propuesta',
+                        sub: p.neighborhood || p.status || '',
+                        img: p.photo_url || '',
                         emoji: '🔧',
                         grad: 'linear-gradient(135deg,#b45309,#f59e0b)',
                         onclick: "VV.utils.showSection('improvements')"
@@ -113,9 +113,9 @@
                     .order('created_at', { ascending: false }).limit(9);
                 return (r.data || []).map(function (p) {
                     return {
-                        titulo: pick(p, ['titulo', 'title', 'nombre', 'name']) || 'Servicio',
-                        sub: pick(p, ['neighborhood', 'barrio', 'categoria']),
-                        img: pick(p, ['imagen_url', 'image_url']),
+                        titulo: p.service_name || 'Servicio',
+                        sub: p.provider_name || p.neighborhood || '',
+                        img: '',
                         emoji: '🛠️',
                         grad: 'linear-gradient(135deg,#be185d,#ec4899)',
                         onclick: "VV.utils.showSection('services')"
@@ -129,12 +129,12 @@
             icono: 'fa-bullhorn',
             color: '#34d399',
             borde: 'rgba(16,185,129,0.3)',
-            verTodo: "VV.banner.showAllSponsors()",
+            verTodo: "VV.banner.showSponsorRequestForm()",
             vacio: '',
             estatico: [
-                { titulo: 'Tu comercio en la app', sub: 'Llegá a todo el barrio', emoji: '📢', grad: 'linear-gradient(135deg,#065f46,#10b981)', onclick: "VV.banner.showAllSponsors()" },
-                { titulo: 'Espacios disponibles', sub: 'Banner, sidebar e in-feed', emoji: '🖼️', grad: 'linear-gradient(135deg,#065f46,#10b981)', onclick: "VV.banner.showAllSponsors()" },
-                { titulo: 'Consultá precios', sub: 'Escribinos', emoji: '💬', grad: 'linear-gradient(135deg,#065f46,#10b981)', onclick: "VV.banner.showAllSponsors()" }
+                { titulo: 'Tu comercio en la app', sub: 'Llegá a todo el barrio', emoji: '📢', grad: 'linear-gradient(135deg,#065f46,#10b981)', onclick: "VV.banner.showSponsorRequestForm()" },
+                { titulo: 'Espacios disponibles', sub: 'Banner, sidebar e in-feed', emoji: '🖼️', grad: 'linear-gradient(135deg,#065f46,#10b981)', onclick: "VV.banner.showSponsorRequestForm()" },
+                { titulo: 'Consultá precios', sub: 'Escribinos', emoji: '💬', grad: 'linear-gradient(135deg,#065f46,#10b981)', onclick: "VV.banner.showSponsorRequestForm()" }
             ]
         },
         {
@@ -152,9 +152,9 @@
                     .order('created_at', { ascending: false }).limit(9);
                 return (r.data || []).map(function (p) {
                     return {
-                        titulo: pick(p, ['titulo', 'title']) || 'Folleto',
-                        sub: pick(p, ['neighborhood', 'barrio']),
-                        img: pick(p, ['image_url', 'imagen_url']),
+                        titulo: p.titulo || 'Folleto',
+                        sub: p.neighborhood || p.categoria || '',
+                        img: p.image_url || p.url_imagen || '',
                         emoji: '📄',
                         grad: 'linear-gradient(135deg,#1e40af,#3b82f6)',
                         onclick: "abrirFolletoVisual()"
@@ -169,25 +169,31 @@
             color: '#f87171',
             borde: 'rgba(239,68,68,0.3)',
             verTodo: "VV.dashboardWidgets.verFarmacias()",
-            vacio: 'No hay farmacias de turno cargadas.',
+            vacio: 'No hay farmacias de turno ahora.',
             cargar: async function () {
-                var hoy = new Date().toISOString().slice(0, 10);
-                var r = await supabase.from('farmacias_turno').select('*')
-                    .eq('activo', true)
-                    .gte('hasta', hoy)
-                    .order('desde', { ascending: true }).limit(9);
-                return (r.data || []).map(function (f) {
+                var ahora = new Date().toISOString();
+                var r = await supabase.from('farmacia_turnos')
+                    .select('id,desde,hasta,telefono,notas,sponsors(business_name,image_url,logo,neighborhood,contact)')
+                    .lte('desde', ahora)
+                    .gte('hasta', ahora)
+                    .order('hasta', { ascending: true })
+                    .limit(9);
+
+                return (r.data || []).map(function (t) {
+                    var s = t.sponsors || {};
                     return {
-                        titulo: f.nombre || 'Farmacia',
-                        sub: f.direccion || f.telefono || '',
+                        titulo: s.business_name || 'Farmacia',
+                        sub: t.telefono || s.contact || s.neighborhood || '',
+                        img: s.image_url || s.logo || '',
                         emoji: '💊',
                         grad: 'linear-gradient(135deg,#991b1b,#ef4444)',
-                        onclick: f.telefono ? "window.location.href='tel:" + f.telefono + "'" : ''
+                        onclick: (t.telefono || s.contact) ? "window.location.href='tel:" + (t.telefono || s.contact) + "'" : ''
                     };
                 });
             }
         }
     ];
+
 
     var estado = {};
 
