@@ -1,10 +1,13 @@
 /* ============================================================
    Widgets del dashboard: Cultura, Mejoras, Servicios,
    Anunciantes, Folleto y Farmacias de turno.
-   Se insertan solos después de #geo-status.
+   Se insertan solos después de #geo-status y rotan cada 8 s.
    ============================================================ */
 (function () {
     'use strict';
+
+    var INTERVALO = 8000;
+    var VISIBLES = 3;
 
     function esc(s) {
         return String(s == null ? '' : s)
@@ -61,7 +64,7 @@
             vacio: 'Todavía no hay eventos culturales.',
             cargar: async function () {
                 var r = await supabase.from('cultural_posts').select('*')
-                    .order('created_at', { ascending: false }).limit(3);
+                    .order('created_at', { ascending: false }).limit(9);
                 return (r.data || []).map(function (p) {
                     return {
                         titulo: pick(p, ['titulo', 'title']) || 'Evento',
@@ -84,7 +87,7 @@
             vacio: 'Todavía no hay propuestas.',
             cargar: async function () {
                 var r = await supabase.from('improvements').select('*')
-                    .order('created_at', { ascending: false }).limit(3);
+                    .order('created_at', { ascending: false }).limit(9);
                 return (r.data || []).map(function (p) {
                     return {
                         titulo: pick(p, ['titulo', 'title', 'descripcion']) || 'Propuesta',
@@ -107,7 +110,7 @@
             vacio: 'Todavía no hay servicios publicados.',
             cargar: async function () {
                 var r = await supabase.from('services').select('*')
-                    .order('created_at', { ascending: false }).limit(3);
+                    .order('created_at', { ascending: false }).limit(9);
                 return (r.data || []).map(function (p) {
                     return {
                         titulo: pick(p, ['titulo', 'title', 'nombre', 'name']) || 'Servicio',
@@ -140,13 +143,13 @@
             icono: 'fa-file-image',
             color: '#60a5fa',
             borde: 'rgba(59,130,246,0.3)',
-            verTodo: "VV.utils.showSection('folleto')",
+            verTodo: "abrirFolletoVisual()",
             vacio: 'Todavía no hay folletos vigentes.',
             cargar: async function () {
                 var r = await supabase.from('folleto_imagenes').select('*')
                     .eq('aprobado', true)
                     .gt('expires_at', new Date().toISOString())
-                    .order('created_at', { ascending: false }).limit(3);
+                    .order('created_at', { ascending: false }).limit(9);
                 return (r.data || []).map(function (p) {
                     return {
                         titulo: pick(p, ['titulo', 'title']) || 'Folleto',
@@ -154,7 +157,7 @@
                         img: pick(p, ['image_url', 'imagen_url']),
                         emoji: '📄',
                         grad: 'linear-gradient(135deg,#1e40af,#3b82f6)',
-                        onclick: "VV.utils.showSection('folleto')"
+                        onclick: "abrirFolletoVisual()"
                     };
                 });
             }
@@ -172,11 +175,11 @@
                 var r = await supabase.from('farmacias_turno').select('*')
                     .eq('activo', true)
                     .gte('hasta', hoy)
-                    .order('desde', { ascending: true }).limit(3);
+                    .order('desde', { ascending: true }).limit(9);
                 return (r.data || []).map(function (f) {
                     return {
-                        titulo: f.nombre,
-                        sub: (f.direccion || '') + (f.telefono ? ' · ' + f.telefono : ''),
+                        titulo: f.nombre || 'Farmacia',
+                        sub: f.direccion || f.telefono || '',
                         emoji: '💊',
                         grad: 'linear-gradient(135deg,#991b1b,#ef4444)',
                         onclick: f.telefono ? "window.location.href='tel:" + f.telefono + "'" : ''
@@ -186,80 +189,98 @@
         }
     ];
 
+    var estado = {};
+
+    function pintar(id) {
+        var grid = document.getElementById('grid-' + id);
+        var st = estado[id];
+        if (!grid || !st) return;
+
+        var n = Math.min(VISIBLES, st.pool.length);
+        var out = [];
+        for (var i = 0; i < n; i++) out.push(st.pool[i % st.pool.length]);
+
+        grid.innerHTML = out.map(tarjeta).join('');
+    }
+
     async function cargarWidget(cfg) {
         var grid = document.getElementById('grid-' + cfg.id);
         if (!grid) return;
 
-        var items = [];
-
         try {
-            items = cfg.estatico || (cfg.cargar ? await cfg.cargar() : []);
+            var items = cfg.estatico ? cfg.estatico.slice() : await cfg.cargar();
+
+            if (!items || !items.length) {
+                grid.innerHTML = '<p style="text-align:center;color:#94a3b8;grid-column:1/-1;padding:1rem;font-size:0.85rem;">' + esc(cfg.vacio) + '</p>';
+                return;
+            }
+
+            estado[cfg.id] = { pool: items };
+            pintar(cfg.id);
+
         } catch (e) {
             console.error('Widget ' + cfg.id + ':', e);
+            grid.innerHTML = '<p style="text-align:center;color:#ef4444;grid-column:1/-1;padding:1rem;font-size:0.85rem;">Error al cargar</p>';
         }
-
-        grid.innerHTML = items.length
-            ? items.map(tarjeta).join('')
-            : '<p style="text-align:center;color:#94a3b8;grid-column:1/-1;padding:1rem;font-size:0.85rem;">' + esc(cfg.vacio || 'Sin contenido') + '</p>';
     }
 
-    function montar(intentos) {
-        intentos = intentos || 0;
+    function rotar() {
+        if (document.hidden) return;
 
+        Object.keys(estado).forEach(function (id) {
+            var st = estado[id];
+            if (!st || st.pool.length < 2) return;
+            st.pool.push(st.pool.shift());
+            pintar(id);
+        });
+    }
+
+    var timer = null;
+
+    function montar() {
         var geo = document.getElementById('geo-status');
-        if (!geo) {
-            if (intentos < 20) setTimeout(function () { montar(intentos + 1); }, 300);
-            return;
-        }
-
-        if (document.getElementById('widget-cultura')) return;
+        if (!geo) return false;
+        if (document.getElementById('widget-cultura')) return true;
 
         geo.insertAdjacentHTML('afterend', WIDGETS.map(widgetHTML).join(''));
-        WIDGETS.forEach(cargarWidget);
+
+        WIDGETS.forEach(function (cfg) { cargarWidget(cfg); });
+
+        if (timer) clearInterval(timer);
+        timer = setInterval(rotar, INTERVALO);
+
+        return true;
+    }
+
+    function iniciar(intentos) {
+        intentos = intentos || 0;
+        if (montar()) return;
+        if (intentos < 20) setTimeout(function () { iniciar(intentos + 1); }, 300);
     }
 
     window.VV = window.VV || {};
     window.VV.dashboardWidgets = {
         recargar: function () {
-            WIDGETS.forEach(cargarWidget);
+            WIDGETS.forEach(function (cfg) { cargarWidget(cfg); });
         },
-
         verFarmacias: function () {
-            var el = document.createElement('div');
-            el.className = 'modal-overlay active';
-            el.style.zIndex = '9999';
-            el.innerHTML = '<div class="modal-form" style="max-width:520px;">' +
-                '<h3 style="margin-top:0;">💊 Farmacias de turno</h3>' +
-                '<div id="lista-farmacias"><p style="color:#94a3b8;">Cargando...</p></div>' +
-                '<button onclick="this.closest(\'.modal-overlay\').remove()" style="width:100%;margin-top:1rem;padding:0.6rem;border-radius:10px;border:1px solid #cbd5e1;background:white;cursor:pointer;">Cerrar</button>' +
-            '</div>';
-            document.body.appendChild(el);
-            el.onclick = function (e) { if (e.target === el) el.remove(); };
-
+            var hoy = new Date().toISOString().slice(0, 10);
             supabase.from('farmacias_turno').select('*')
-                .eq('activo', true)
-                .gte('hasta', new Date().toISOString().slice(0, 10))
+                .eq('activo', true).gte('hasta', hoy)
                 .order('desde', { ascending: true })
                 .then(function (r) {
-                    var cont = document.getElementById('lista-farmacias');
                     var lista = r.data || [];
-                    cont.innerHTML = lista.length
-                        ? lista.map(function (f) {
-                            return '<div style="border:1px solid #e2e8f0;border-radius:10px;padding:0.75rem;margin-bottom:0.5rem;">' +
-                                '<div style="font-weight:700;color:#1e293b;">' + esc(f.nombre) + '</div>' +
-                                '<div style="font-size:0.8rem;color:#64748b;">' + esc(f.direccion || '') + '</div>' +
-                                (f.telefono ? '<a href="tel:' + esc(f.telefono) + '" style="display:inline-block;margin-top:0.4rem;padding:0.35rem 0.8rem;border-radius:8px;background:#ef4444;color:white;text-decoration:none;font-size:0.8rem;">📞 Llamar</a>' : '') +
-                                '<div style="font-size:0.7rem;color:#94a3b8;margin-top:0.35rem;">Turno: ' + esc(f.desde) + ' al ' + esc(f.hasta) + '</div>' +
-                            '</div>';
-                        }).join('')
-                        : '<p style="color:#94a3b8;">No hay farmacias de turno cargadas.</p>';
+                    if (!lista.length) { alert('No hay farmacias de turno cargadas.'); return; }
+                    alert(lista.map(function (f) {
+                        return '💊 ' + f.nombre + '\n' + (f.direccion || '') + '\n' + (f.telefono || '');
+                    }).join('\n\n'));
                 });
         }
     };
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function () { montar(0); });
+        document.addEventListener('DOMContentLoaded', function () { iniciar(0); });
     } else {
-        montar(0);
+        iniciar(0);
     }
 })();
