@@ -344,7 +344,8 @@ async function folletoShowGiftPicker(postId, toUserId) {
     
     const modal = document.createElement('div');
     modal.id = 'folleto-gift-modal';
-    modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:10000;';
+    modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);display:flex;align-items:flex-start;justify-content:center;z-index:10000;overflow-y:auto;padding:1rem;';
+
     
     modal.innerHTML = `
         <div style="background:white;border-radius:16px;max-width:400px;width:90%;padding:1.25rem;">
