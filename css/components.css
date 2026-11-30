@@ -504,9 +504,10 @@
     background: rgba(0, 0, 0, 0.5);
     z-index: 2000;
     display: none;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     padding: 2rem;
+    overflow-y: auto;
 }
 
 .modal-overlay.active {
@@ -521,7 +522,9 @@
     width: 100%;
     max-height: 90vh;
     overflow-y: auto;
+    margin: auto;
 }
+
 
 .modal-form h3 {
     color: var(--gray-900);
