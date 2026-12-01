@@ -161,15 +161,33 @@
 
     };
 
-    window.VV = window.VV || {};
-    window.VV.farmacias = VV_farmacias;
-    window.VV = window.VV || {};
+        window.VV = window.VV || {};
     window.VV.farmacias = VV_farmacias;
 
+    // Intentar al cargar
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () { montarBoton(0); });
     } else {
         montarBoton(0);
     }
+
+    // Y cada vez que cambie la sesión (login, logout, refresh)
+    if (window.supabase && supabase.auth && supabase.auth.onAuthStateChange) {
+        supabase.auth.onAuthStateChange(function (evento, sesion) {
+            if (sesion) setTimeout(function () { montarBoton(0); }, 500);
+        });
+    }
+
+    // Y un reintento periódico por si acaso (cada 10 s, máximo 30 veces)
+    var _intentosPeriodicos = 0;
+    var _timer = setInterval(function () {
+        if (document.getElementById('vv-farmacia-fab') || _intentosPeriodicos++ > 30) {
+            clearInterval(_timer);
+            return;
+        }
+        montarBoton(0);
+    }, 10000);
 })();
+
+
 
