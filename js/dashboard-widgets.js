@@ -66,6 +66,57 @@
         _items[id] = item;
         return id;
     }
+    // ===== Anuncios entre los módulos del dashboard =====
+    function tarjetaAnuncio(ad) {
+        var sp = ad.sponsors || {};
+
+        var div = document.createElement('div');
+        div.style.cssText =
+            'position:relative;border-radius:16px;overflow:hidden;cursor:pointer;' +
+            'min-height:140px;background:#1e293b;border:1px solid rgba(245,158,11,0.3);';
+
+        div.innerHTML =
+            '<img src="' + esc(ad.image_url) + '" alt="" loading="lazy" decoding="async" ' +
+                'style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">' +
+            '<span style="position:absolute;top:6px;left:6px;background:rgba(0,0,0,.6);color:#fff;' +
+                'font-size:0.6rem;padding:2px 6px;border-radius:50px;letter-spacing:.5px;">PUBLICIDAD</span>';
+
+        div.onclick = function () {
+            if (sp.website) window.open(sp.website, '_blank');
+            else if (window.VV && VV.banner && VV.banner.showAllSponsors) VV.banner.showAllSponsors();
+        };
+
+        return div;
+    }
+
+    async function inyectarAnunciosEnModulos() {
+        var grid = document.querySelector('.main-modules-grid');
+        if (!grid) return false;
+        if (grid.dataset.adsInyectados === '1') return true;
+
+        var r = await supabase.from('sponsor_spaces')
+            .select('*, sponsors(business_name, website)')
+            .in('space_type', ['web_sidebar', 'web_infeed'])
+            .eq('active', true);
+
+        var ads = (r.data || []).filter(function (s) { return s.image_url; });
+        if (!ads.length) return true;
+
+        grid.dataset.adsInyectados = '1';
+
+        var hijos = [...grid.children];
+        var idx = 0;
+
+        hijos.forEach(function (h, i) {
+            // Insertar un anuncio después de cada 3 módulos
+            if ((i + 1) % 3 === 0 && idx < ads.length) {
+                grid.insertBefore(tarjetaAnuncio(ads[idx++]), h.nextSibling);
+            }
+        });
+
+        return true;
+    }
+
 
     function detalle(ref) {
         var it = _items[ref];
@@ -366,6 +417,10 @@
 
         if (timer) clearInterval(timer);
         timer = setInterval(rotar, INTERVALO);
+        if (timer) clearInterval(timer);
+        timer = setInterval(rotar, INTERVALO);
+
+        inyectarAnunciosEnModulos();
 
         return true;
     }
