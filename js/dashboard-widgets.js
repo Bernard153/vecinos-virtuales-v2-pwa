@@ -122,7 +122,7 @@
 
         var r = await supabase.from('sponsor_spaces')
             .select('*, sponsors(business_name, website)')
-            .in('space_type', ['web_sidebar', 'web_infeed'])
+            .in('space_type', ['dash_sidebar', 'dash_infeed'])
             .eq('active', true);
 
         var ads = (r.data || []).filter(function (s) { return s.image_url; });
@@ -275,7 +275,7 @@
             cargar: async function () {
                 var r = await supabase.from('sponsor_spaces')
                     .select('*, sponsors(business_name, website)')
-                    .in('space_type', ['web_sidebar', 'web_infeed'])
+                    .in('space_type', ['dash_sidebar', 'dash_infeed'])
                     .eq('active', true);
 
                 return (r.data || []).filter(function (s) {

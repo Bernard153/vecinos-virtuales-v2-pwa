@@ -3,13 +3,16 @@
 // ============================================
 
 VV.adminWeb = {
-    WEB_AD_SPACES: [
+     WEB_AD_SPACES: [
         { type: 'web_top', name: 'Top Banner', size: '728×90px', hint: 'Banner horizontal arriba de todo' },
         { type: 'web_sidebar', name: 'Sidebar', size: '300×600px', hint: 'Banner vertical lateral (solo PC)' },
         { type: 'web_infeed', name: 'In-feed', size: '300×250px', hint: 'Banner entre secciones de contenido' },
         { type: 'web_footer', name: 'Footer Banner', size: '728×90px', hint: 'Banner horizontal abajo de todo' },
-        { type: 'web_sticky', name: 'Sticky Mobile', size: '320×50px', hint: 'Banner fijo abajo (solo celular)' }
+        { type: 'web_sticky', name: 'Sticky Mobile', size: '320×50px', hint: 'Banner fijo abajo (solo celular)' },
+        { type: 'dash_sidebar', name: 'Sidebar App', size: '300×250px', hint: 'Banner en el dashboard de la app' },
+        { type: 'dash_infeed', name: 'In-feed App', size: '300×250px', hint: 'Banner entre los widgets del dashboard' }
     ],
+
 
     async init() {
         await Promise.all([
@@ -76,7 +79,7 @@ VV.adminWeb = {
             const { data: spaces } = await supabase
                 .from('sponsor_spaces')
                 .select('*')
-                .in('space_type', ['web_top', 'web_sidebar', 'web_infeed', 'web_footer', 'web_sticky'])
+                .in('space_type', ['web_top', 'web_sidebar', 'web_infeed', 'web_footer', 'web_sticky', 'dash_sidebar', 'dash_infeed'])
                 .order('created_at', { ascending: false });
 
             const spacesMap = {};
