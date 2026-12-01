@@ -125,11 +125,14 @@
             .in('space_type', ['dash_sidebar', 'dash_infeed'])
             .eq('active', true);
 
-        var ads = (r.data || []).filter(function (s) { return s.image_url; });
-        if (!ads.length) return true;
+        var ads = (r.data || []).map(function (s) {
+            var sp = s.sponsors || {};
+            return {
+                image_url: s.image_url || sp.image_url || sp.logo || '',
+                sponsors: sp
+            };
+        }).filter(function (a) { return a.image_url; });
 
-        var bloque = bloqueAnuncio(ads[0], 'ad-dash-grupos');
-        grupos.insertAdjacentElement('afterend', bloque);
 
         // Rotación
         if (ads.length > 1) {
@@ -278,21 +281,20 @@
                     .in('space_type', ['dash_sidebar', 'dash_infeed'])
                     .eq('active', true);
 
-                return (r.data || []).filter(function (s) {
-                    return s.image_url;
-                }).map(function (s) {
+                 return (r.data || []).map(function (s) {
                     var sp = s.sponsors || {};
                     return {
                         titulo: sp.business_name || 'Publicidad',
                         sub: 'Anunciante',
-                        img: s.image_url,
+                        img: s.image_url || sp.image_url || sp.logo || '',
                         emoji: '📢',
                         grad: 'linear-gradient(135deg,#b45309,#f59e0b)',
                         onclick: sp.website
                             ? "window.open('" + sp.website + "','_blank')"
                             : "VV.banner.showAllSponsors()"
                     };
-                });
+                }).filter(function (x) { return x.img; });
+
             }
         },
 
