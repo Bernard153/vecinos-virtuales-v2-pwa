@@ -457,6 +457,7 @@ body {
 /* ========== CONTENIDO PRINCIPAL ========== */
 .main-content {
     flex: 1;
+    min-width: 0;
     margin-left: 280px;
     padding: 2rem;
     padding-bottom: 180px;
