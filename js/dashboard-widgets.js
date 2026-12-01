@@ -89,10 +89,35 @@
         return div;
     }
 
-    async function inyectarAnunciosEnModulos() {
-        var grid = document.querySelector('.main-modules-grid');
-        if (!grid) return false;
-        if (grid.dataset.adsInyectados === '1') return true;
+    // ===== Bloque de anuncio debajo de Grupos del barrio =====
+    function bloqueAnuncio(ad, id) {
+        var sp = ad.sponsors || {};
+
+        var div = document.createElement('div');
+        div.id = id;
+        div.className = 'dashboard-widget';
+        div.style.cssText =
+            'margin:1rem 0;border-radius:16px;overflow:hidden;position:relative;cursor:pointer;' +
+            'border:1px solid rgba(245,158,11,0.3);background:#1e293b;';
+
+        div.innerHTML =
+            '<img src="' + esc(ad.image_url) + '" alt="" loading="lazy" decoding="async" ' +
+                'style="width:100%;max-height:160px;object-fit:cover;display:block;">' +
+            '<span style="position:absolute;top:8px;left:8px;background:rgba(0,0,0,.6);color:#fff;' +
+                'font-size:0.6rem;padding:2px 8px;border-radius:50px;letter-spacing:.5px;">PUBLICIDAD</span>';
+
+        div.onclick = function () {
+            if (sp.website) window.open(sp.website, '_blank');
+            else if (window.VV && VV.banner && VV.banner.showAllSponsors) VV.banner.showAllSponsors();
+        };
+
+        return div;
+    }
+
+    async function inyectarAnuncioGrupos() {
+        var grupos = document.getElementById('widget-grupos');
+        if (!grupos) return false;
+        if (document.getElementById('ad-dash-grupos')) return true;
 
         var r = await supabase.from('sponsor_spaces')
             .select('*, sponsors(business_name, website)')
@@ -102,20 +127,10 @@
         var ads = (r.data || []).filter(function (s) { return s.image_url; });
         if (!ads.length) return true;
 
-        grid.dataset.adsInyectados = '1';
-
-        var hijos = [...grid.children];
-        var idx = 0;
-
-        hijos.forEach(function (h, i) {
-            // Insertar un anuncio después de cada 3 módulos
-            if ((i + 1) % 3 === 0 && idx < ads.length) {
-                grid.insertBefore(tarjetaAnuncio(ads[idx++]), h.nextSibling);
-            }
-        });
-
+        grupos.insertAdjacentElement('afterend', bloqueAnuncio(ads[0], 'ad-dash-grupos'));
         return true;
     }
+
 
 
     function detalle(ref) {
@@ -420,7 +435,8 @@
         if (timer) clearInterval(timer);
         timer = setInterval(rotar, INTERVALO);
 
-        inyectarAnunciosEnModulos();
+        inyectarAnuncioGrupos();
+
 
         return true;
     }
