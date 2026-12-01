@@ -7,6 +7,7 @@
     'use strict';
 
     var INTERVALO = 8000;
+    var INTERVALO_DASH = 10000;   // ← cambialo acá si querés otro tiempo
     var VISIBLES = 3;
 
     function esc(s) {
@@ -127,9 +128,32 @@
         var ads = (r.data || []).filter(function (s) { return s.image_url; });
         if (!ads.length) return true;
 
-        grupos.insertAdjacentElement('afterend', bloqueAnuncio(ads[0], 'ad-dash-grupos'));
+        var bloque = bloqueAnuncio(ads[0], 'ad-dash-grupos');
+        grupos.insertAdjacentElement('afterend', bloque);
+
+        // Rotación
+        if (ads.length > 1) {
+            var i = 0;
+            setInterval(function () {
+                if (document.hidden) return;
+
+                i = (i + 1) % ads.length;
+                var ad = ads[i];
+                var sp = ad.sponsors || {};
+
+                var img = bloque.querySelector('img');
+                if (img) img.src = ad.image_url;
+
+                bloque.onclick = function () {
+                    if (sp.website) window.open(sp.website, '_blank');
+                    else if (window.VV && VV.banner && VV.banner.showAllSponsors) VV.banner.showAllSponsors();
+                };
+            }, INTERVALO_DASH);
+        }
+
         return true;
     }
+
 
 
 
