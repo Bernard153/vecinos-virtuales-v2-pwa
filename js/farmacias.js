@@ -122,9 +122,12 @@
             var res = await supabase.from('farmacia_turnos').delete().eq('id', id);
             if (res.error) { alert('Error: ' + res.error.message); return; }
             VV_farmacias.misTurnos();
-        },
+        }
+    };
+
     // ===== Botón flotante: solo para farmacias =====
     async function montarBoton(intentos) {
+
         intentos = intentos || 0;
 
         var user = (window.VV_ROLES && VV_ROLES.getCurrentUser())
@@ -159,7 +162,6 @@
         document.body.appendChild(b);
     }
 
-    };
 
         window.VV = window.VV || {};
     window.VV.farmacias = VV_farmacias;
