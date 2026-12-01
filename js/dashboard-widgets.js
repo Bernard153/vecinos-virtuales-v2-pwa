@@ -74,6 +74,23 @@
         var el = document.getElementById('vv-detalle-overlay');
         if (el) el.remove();
 
+        // WhatsApp: normalizar el teléfono argentino
+        var wa = null;
+        if (it.tel) {
+            var d = String(it.tel).replace(/\D/g, '');
+            if (d.length === 10) d = '549' + d;
+            else if (d.length === 11 && d.indexOf('54') !== 0) d = '54' + d;
+            if (d.length >= 10) wa = 'https://wa.me/' + d;
+        }
+
+        // Mapa: buscar por dirección + barrio
+        var mapa = null;
+        var donde = [it.direccion, it.barrio].filter(Boolean).join(', ');
+        if (donde) {
+            mapa = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(donde);
+        }
+
+
         el = document.createElement('div');
         el.id = 'vv-detalle-overlay';
         el.className = 'modal-overlay active';
@@ -81,23 +98,34 @@
 
         var filas = '';
         if (it.direccion) filas += '<p style="margin:0.35rem 0;font-size:0.9rem;color:#475569;">📍 ' + esc(it.direccion) + '</p>';
+        if (it.barrio)    filas += '<p style="margin:0.35rem 0;font-size:0.9rem;color:#475569;">🏘️ ' + esc(it.barrio) + '</p>';
         if (it.horario)   filas += '<p style="margin:0.35rem 0;font-size:0.9rem;color:#475569;">🕐 ' + esc(it.horario) + '</p>';
         if (it.notas)     filas += '<p style="margin:0.35rem 0;font-size:0.9rem;color:#475569;">📝 ' + esc(it.notas) + '</p>';
+
+        var botones = '';
+        if (it.tel) {
+            botones += '<a href="tel:' + esc(it.tel) + '" style="flex:1;text-align:center;padding:0.65rem;border-radius:10px;background:#3b82f6;color:white;font-weight:700;text-decoration:none;font-size:0.85rem;">📞 Llamar</a>';
+        }
+        if (wa) {
+            botones += '<a href="' + wa + '" target="_blank" rel="noopener" style="flex:1;text-align:center;padding:0.65rem;border-radius:10px;background:#25d366;color:white;font-weight:700;text-decoration:none;font-size:0.85rem;">💬 WhatsApp</a>';
+        }
+        if (mapa) {
+            botones += '<a href="' + mapa + '" target="_blank" rel="noopener" style="flex:1;text-align:center;padding:0.65rem;border-radius:10px;background:#ef4444;color:white;font-weight:700;text-decoration:none;font-size:0.85rem;">🗺️ Mapa</a>';
+        }
 
         el.innerHTML =
             '<div class="modal-form" style="max-width:420px;">' +
                 '<h3 style="margin-top:0;">' + (it.emoji || '📌') + ' ' + esc(it.titulo) + '</h3>' +
                 filas +
                 (it.tel ? '<p style="margin:0.75rem 0;font-size:1rem;font-weight:600;color:#1e293b;">📞 ' + esc(it.tel) + '</p>' : '') +
-                '<div style="display:flex;gap:0.5rem;margin-top:1.25rem;">' +
-                    (it.tel ? '<a href="tel:' + esc(it.tel) + '" style="flex:1;text-align:center;padding:0.7rem;border-radius:10px;background:#22c55e;color:white;font-weight:700;text-decoration:none;">Llamar</a>' : '') +
-                    '<button onclick="document.getElementById(\'vv-detalle-overlay\').remove()" style="flex:1;padding:0.7rem;border-radius:10px;border:1px solid #cbd5e1;background:white;cursor:pointer;">Cerrar</button>' +
-                '</div>' +
+                '<div style="display:flex;gap:0.5rem;margin-top:1.25rem;flex-wrap:wrap;">' + botones + '</div>' +
+                '<button onclick="document.getElementById(\'vv-detalle-overlay\').remove()" style="width:100%;margin-top:0.5rem;padding:0.6rem;border-radius:10px;border:1px solid #cbd5e1;background:white;cursor:pointer;">Cerrar</button>' +
             '</div>';
 
         document.body.appendChild(el);
         el.onclick = function (e) { if (e.target === el) el.remove(); };
     }
+
 
     var WIDGETS = [
         {
@@ -146,6 +174,38 @@
                 });
             }
         },
+                {
+            id: 'publicidad',
+            titulo: 'Publicidad del Barrio',
+            icono: 'fa-bullhorn',
+            color: '#fbbf24',
+            borde: 'rgba(245,158,11,0.3)',
+            verTodo: "VV.banner.showAllSponsors()",
+            vacio: 'Espacio disponible para tu comercio.',
+            cargar: async function () {
+                var r = await supabase.from('sponsor_spaces')
+                    .select('*, sponsors(business_name, website)')
+                    .in('space_type', ['web_sidebar', 'web_infeed'])
+                    .eq('active', true);
+
+                return (r.data || []).filter(function (s) {
+                    return s.image_url;
+                }).map(function (s) {
+                    var sp = s.sponsors || {};
+                    return {
+                        titulo: sp.business_name || 'Publicidad',
+                        sub: 'Anunciante',
+                        img: s.image_url,
+                        emoji: '📢',
+                        grad: 'linear-gradient(135deg,#b45309,#f59e0b)',
+                        onclick: sp.website
+                            ? "window.open('" + sp.website + "','_blank')"
+                            : "VV.banner.showAllSponsors()"
+                    };
+                });
+            }
+        },
+
         {
             id: 'servicios',
             titulo: 'Servicios',
@@ -236,12 +296,13 @@
                         detalle: true,
                         tel: t.telefono || s.contact || '',
                         direccion: s.neighborhood || '',
+                        barrio: s.neighborhood || '',
                         horario: 'Turno hasta ' + new Date(t.hasta).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
                         notas: t.notas || ''
                     };
                 });
-
             }
+
         }
     ];
 
