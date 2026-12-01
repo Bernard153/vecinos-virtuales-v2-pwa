@@ -30,7 +30,11 @@
               (item.grad || 'linear-gradient(135deg,#312e81,#4c1d95)') + ';font-size:1.8rem;">' +
               (item.emoji || '📌') + '</div>';
 
-        return '<div onclick="' + (item.onclick || '') + '" style="cursor:pointer;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;overflow:hidden;">' +
+        var accion = item.detalle
+            ? "VV.dashboardWidgets.detalle('" + registrar(item) + "')"
+            : (item.onclick || '');
+
+        return '<div onclick="' + accion + '" style="cursor:pointer;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;overflow:hidden;">' +
             media +
             '<div style="padding:0.5rem;">' +
                 '<div style="font-size:0.8rem;font-weight:600;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(item.titulo) + '</div>' +
@@ -38,6 +42,7 @@
             '</div>' +
         '</div>';
     }
+
 
     function widgetHTML(cfg) {
         return '<div id="widget-' + cfg.id + '" class="dashboard-widget" style="margin:1rem 0;background:linear-gradient(135deg,rgba(30,41,59,0.95),rgba(15,23,42,0.9));border-radius:16px;padding:1rem;border:1px solid ' + cfg.borde + ';">' +
@@ -51,6 +56,47 @@
                 '<p style="text-align:center;color:#94a3b8;grid-column:1/-1;padding:1rem;font-size:0.85rem;">Cargando...</p>' +
             '</div>' +
         '</div>';
+    }
+        // Registro de items con ficha de detalle
+    var _items = {};
+    var _contador = 0;
+
+    function registrar(item) {
+        var id = 'i' + (++_contador);
+        _items[id] = item;
+        return id;
+    }
+
+    function detalle(ref) {
+        var it = _items[ref];
+        if (!it) return;
+
+        var el = document.getElementById('vv-detalle-overlay');
+        if (el) el.remove();
+
+        el = document.createElement('div');
+        el.id = 'vv-detalle-overlay';
+        el.className = 'modal-overlay active';
+        el.style.zIndex = '100001';
+
+        var filas = '';
+        if (it.direccion) filas += '<p style="margin:0.35rem 0;font-size:0.9rem;color:#475569;">📍 ' + esc(it.direccion) + '</p>';
+        if (it.horario)   filas += '<p style="margin:0.35rem 0;font-size:0.9rem;color:#475569;">🕐 ' + esc(it.horario) + '</p>';
+        if (it.notas)     filas += '<p style="margin:0.35rem 0;font-size:0.9rem;color:#475569;">📝 ' + esc(it.notas) + '</p>';
+
+        el.innerHTML =
+            '<div class="modal-form" style="max-width:420px;">' +
+                '<h3 style="margin-top:0;">' + (it.emoji || '📌') + ' ' + esc(it.titulo) + '</h3>' +
+                filas +
+                (it.tel ? '<p style="margin:0.75rem 0;font-size:1rem;font-weight:600;color:#1e293b;">📞 ' + esc(it.tel) + '</p>' : '') +
+                '<div style="display:flex;gap:0.5rem;margin-top:1.25rem;">' +
+                    (it.tel ? '<a href="tel:' + esc(it.tel) + '" style="flex:1;text-align:center;padding:0.7rem;border-radius:10px;background:#22c55e;color:white;font-weight:700;text-decoration:none;">Llamar</a>' : '') +
+                    '<button onclick="document.getElementById(\'vv-detalle-overlay\').remove()" style="flex:1;padding:0.7rem;border-radius:10px;border:1px solid #cbd5e1;background:white;cursor:pointer;">Cerrar</button>' +
+                '</div>' +
+            '</div>';
+
+        document.body.appendChild(el);
+        el.onclick = function (e) { if (e.target === el) el.remove(); };
     }
 
     var WIDGETS = [
@@ -183,13 +229,18 @@
                     var s = t.sponsors || {};
                     return {
                         titulo: s.business_name || 'Farmacia',
-                        sub: t.telefono || s.contact || s.neighborhood || '',
+                        sub: s.neighborhood || '',
                         img: s.image_url || s.logo || '',
                         emoji: '💊',
                         grad: 'linear-gradient(135deg,#991b1b,#ef4444)',
-                        onclick: (t.telefono || s.contact) ? "window.location.href='tel:" + (t.telefono || s.contact) + "'" : ''
+                        detalle: true,
+                        tel: t.telefono || s.contact || '',
+                        direccion: s.neighborhood || '',
+                        horario: 'Turno hasta ' + new Date(t.hasta).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                        notas: t.notas || ''
                     };
                 });
+
             }
         }
     ];
@@ -266,9 +317,11 @@
 
     window.VV = window.VV || {};
     window.VV.dashboardWidgets = {
+        detalle: detalle
         recargar: function () {
             WIDGETS.forEach(function (cfg) { cargarWidget(cfg); });
-        },
+    },
+    
         verFarmacias: function () {
             var hoy = new Date().toISOString().slice(0, 10);
             supabase.from('farmacias_turno').select('*')
