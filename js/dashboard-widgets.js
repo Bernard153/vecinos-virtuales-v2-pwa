@@ -317,25 +317,32 @@
 
     window.VV = window.VV || {};
     window.VV.dashboardWidgets = {
-        detalle: detalle
+        detalle: detalle,
+
         recargar: function () {
             WIDGETS.forEach(function (cfg) { cargarWidget(cfg); });
-    },
-    
+        },
+
         verFarmacias: function () {
-            var hoy = new Date().toISOString().slice(0, 10);
-            supabase.from('farmacias_turno').select('*')
-                .eq('activo', true).gte('hasta', hoy)
-                .order('desde', { ascending: true })
+            var ahora = new Date().toISOString();
+            supabase.from('farmacia_turnos')
+                .select('id,desde,hasta,telefono,notas,sponsors(business_name,neighborhood,contact)')
+                .lte('desde', ahora)
+                .gte('hasta', ahora)
+                .order('hasta', { ascending: true })
                 .then(function (r) {
                     var lista = r.data || [];
-                    if (!lista.length) { alert('No hay farmacias de turno cargadas.'); return; }
-                    alert(lista.map(function (f) {
-                        return '💊 ' + f.nombre + '\n' + (f.direccion || '') + '\n' + (f.telefono || '');
+                    if (!lista.length) { alert('No hay farmacias de turno ahora.'); return; }
+                    alert(lista.map(function (t) {
+                        var s = t.sponsors || {};
+                        return '💊 ' + (s.business_name || 'Farmacia') + '\n' +
+                               (s.neighborhood || '') + '\n' +
+                               (t.telefono || s.contact || '');
                     }).join('\n\n'));
                 });
         }
     };
+
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () { iniciar(0); });
