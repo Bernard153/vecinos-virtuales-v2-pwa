@@ -115,13 +115,21 @@
         return div;
     }
 
-    async function inyectarAnuncioGrupos() {
+    async function inyectarAnuncioGrupos(intentos) {
+        intentos = intentos || 0;
+
         var grupos = document.getElementById('widget-grupos');
-        if (!grupos) return false;
+        if (!grupos) {
+            if (intentos < 25) {
+                setTimeout(function () { inyectarAnuncioGrupos(intentos + 1); }, 400);
+            }
+            return false;
+        }
+
         if (document.getElementById('ad-dash-grupos')) return true;
 
         var r = await supabase.from('sponsor_spaces')
-            .select('*, sponsors(business_name, website)')
+            .select('*, sponsors(business_name, website, logo, image_url)')
             .in('space_type', ['dash_sidebar', 'dash_infeed'])
             .eq('active', true);
 
@@ -133,20 +141,20 @@
             };
         }).filter(function (a) { return a.image_url; });
 
+        if (!ads.length) return true;
 
-        // Rotación
+        var bloque = bloqueAnuncio(ads[0], 'ad-dash-grupos');
+        grupos.insertAdjacentElement('afterend', bloque);
+
         if (ads.length > 1) {
             var i = 0;
             setInterval(function () {
                 if (document.hidden) return;
-
                 i = (i + 1) % ads.length;
                 var ad = ads[i];
                 var sp = ad.sponsors || {};
-
                 var img = bloque.querySelector('img');
                 if (img) img.src = ad.image_url;
-
                 bloque.onclick = function () {
                     if (sp.website) window.open(sp.website, '_blank');
                     else if (window.VV && VV.banner && VV.banner.showAllSponsors) VV.banner.showAllSponsors();
@@ -156,6 +164,7 @@
 
         return true;
     }
+
 
 
 
