@@ -239,7 +239,7 @@ VV.raffle = {
             type: 'event',
             title: `🎰 ${raffle.title}`,
             message: `${raffle.description}\n\n🎁 Premio: ${raffle.prizeData.prizeDisplay}\n\n¡Todos los usuarios participan automáticamente con su número único!`,
-            target: raffle.target,
+            neighborhood: raffle.neighborhood,
             important: true,
             isOfficial: true,
             createdAt: new Date().toISOString(),
@@ -296,12 +296,11 @@ VV.raffle = {
         VV.raffle.showRoulette(raffle, participants);
     },
     
-    // Mostrar ruleta animada
+    // Sorteo digital: visor con números que pasan al azar
     showRoulette(raffle, participants) {
-        // Guardar participantes en una variable temporal
         VV.raffle.currentParticipants = participants;
         VV.raffle.currentRaffleId = raffle.id;
-        
+
         let overlay = document.getElementById('roulette-overlay');
         if (!overlay) {
             overlay = document.createElement('div');
@@ -309,134 +308,117 @@ VV.raffle = {
             overlay.className = 'modal-overlay';
             document.body.appendChild(overlay);
         }
-        
+
+        const lista = participants.map(function (u) {
+            return '<span style="display:inline-block;background:#f1f5f9;border-radius:50px;' +
+                   'padding:0.2rem 0.6rem;margin:0.15rem;font-size:0.75rem;color:#475569;">' +
+                   '#' + (u.unique_number || '—') + ' ' + (u.name || '') + '</span>';
+        }).join('');
+
         overlay.innerHTML = `
-            <div class="modal-form" style="max-width: 900px; text-align: center;">
-                <h2 style="color: var(--primary-purple); margin-bottom: 1rem;">
+            <div class="modal-form" style="max-width:520px;text-align:center;">
+                <h2 style="color:var(--primary-purple);margin-bottom:0.5rem;">
                     <i class="fas fa-dice"></i> ${raffle.title}
                 </h2>
-                <p style="color: var(--gray-600); margin-bottom: 2rem;">
-                    🎁 Premio: <strong>${raffle.prizeData.prizeDisplay}</strong>
+                <p style="color:var(--gray-600);margin-bottom:1.5rem;">
+                    🎁 Premio: <strong>${raffle.prizeData ? raffle.prizeData.prizeDisplay : raffle.prize || ''}</strong>
                 </p>
-                
-                <div style="position: relative; margin: 2rem auto; width: 400px; height: 400px;">
-                    <!-- Indicador superior -->
-                    <div style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); z-index: 10;">
-                        <div style="width: 0; height: 0; border-left: 20px solid transparent; border-right: 20px solid transparent; border-top: 30px solid var(--error-red);"></div>
+
+                <div style="background:linear-gradient(135deg,#1e1b4b,#312e81);border-radius:16px;padding:2rem 1rem;margin-bottom:1rem;">
+                    <div id="sorteo-display" style="font-size:3.5rem;font-weight:800;color:#c084fc;letter-spacing:2px;font-variant-numeric:tabular-nums;">
+                        #---
                     </div>
-                    
-                    <!-- Ruleta -->
-                    <div id="roulette-wheel" style="
-                        width: 400px;
-                        height: 400px;
-                        border-radius: 50%;
-                        background: conic-gradient(
-                            from 0deg,
-                            #3b82f6 0deg 45deg,
-                            #8b5cf6 45deg 90deg,
-                            #ec4899 90deg 135deg,
-                            #f59e0b 135deg 180deg,
-                            #10b981 180deg 225deg,
-                            #3b82f6 225deg 270deg,
-                            #8b5cf6 270deg 315deg,
-                            #ec4899 315deg 360deg
-                        );
-                        border: 10px solid white;
-                        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-                        position: relative;
-                        transition: transform 5s cubic-bezier(0.17, 0.67, 0.12, 0.99);
-                    ">
-                        <!-- Números en la ruleta -->
-                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%; height: 100%;">
-                            ${participants.slice(0, 8).map((user, index) => {
-                                const angle = (index * 45) - 90;
-                                const radius = 140;
-                                const x = Math.cos(angle * Math.PI / 180) * radius;
-                                const y = Math.sin(angle * Math.PI / 180) * radius;
-                                return `
-                                    <div style="
-                                        position: absolute;
-                                        top: 50%;
-                                        left: 50%;
-                                        transform: translate(-50%, -50%) translate(${x}px, ${y}px);
-                                        background: white;
-                                        width: 60px;
-                                        height: 60px;
-                                        border-radius: 50%;
-                                        display: flex;
-                                        align-items: center;
-                                        justify-content: center;
-                                        font-size: 1.2rem;
-                                        font-weight: 700;
-                                        color: var(--primary-purple);
-                                        box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-                                    ">
-                                        #${user.unique_number}
-                                    </div>
-                                `;
-                            }).join('')}
-                        </div>
-                        
-                        <!-- Centro de la ruleta -->
-                        <div style="
-                            position: absolute;
-                            top: 50%;
-                            left: 50%;
-                            transform: translate(-50%, -50%);
-                            width: 80px;
-                            height: 80px;
-                            background: linear-gradient(135deg, var(--primary-blue), var(--primary-purple));
-                            border-radius: 50%;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            font-size: 2rem;
-                            color: white;
-                            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-                        ">
-                            🎰
-                        </div>
+                    <div id="sorteo-nombre" style="font-size:1.1rem;color:#e2e8f0;margin-top:0.5rem;min-height:1.5rem;">
+                        &nbsp;
                     </div>
                 </div>
-                
-                <div id="winner-announcement" style="display: none; margin: 2rem 0;">
-                    <div style="background: linear-gradient(135deg, #fbbf24, #f59e0b); padding: 2rem; border-radius: 12px; color: white;">
-                        <h2 style="margin: 0 0 1rem 0; font-size: 2rem;">🎉 ¡GANADOR! 🎉</h2>
-                        <div id="winner-info" style="font-size: 1.5rem; font-weight: 700;"></div>
+
+                <button id="sorteo-btn" onclick="VV.raffle.iniciarSorteo()"
+                        style="width:100%;padding:0.9rem;border-radius:12px;border:none;cursor:pointer;
+                               background:linear-gradient(135deg,#c084fc,#8b5cf6);color:white;
+                               font-weight:800;font-size:1.05rem;margin-bottom:1rem;">
+                    🎲 Sortear
+                </button>
+
+                <div style="text-align:left;">
+                    <p style="font-size:0.8rem;color:#64748b;margin-bottom:0.35rem;">
+                        Participantes (${participants.length}):
+                    </p>
+                    <div style="max-height:120px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;padding:0.5rem;">
+                        ${lista}
                     </div>
                 </div>
-                
-                <div style="margin-top: 2rem;">
-                    <button id="spin-button" class="btn-primary" onclick="VV.raffle.spinRoulette()" style="font-size: 1.2rem; padding: 1rem 2rem;">
-                        <i class="fas fa-play"></i> GIRAR RULETA
-                    </button>
-                    <button class="btn-secondary" onclick="VV.raffle.closeRoulette()" style="margin-left: 1rem;">
-                        <i class="fas fa-times"></i> Cancelar
-                    </button>
-                </div>
+
+                <button onclick="document.getElementById('roulette-overlay').classList.remove('active')"
+                        style="width:100%;margin-top:1rem;padding:0.6rem;border-radius:10px;
+                               border:1px solid #cbd5e1;background:white;cursor:pointer;">
+                    Cerrar
+                </button>
             </div>
-            
-            <style>
-                @keyframes confetti-fall {
-                    0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
-                    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
-                }
-                .confetti {
-                    position: fixed;
-                    width: 10px;
-                    height: 10px;
-                    background: var(--primary-blue);
-                    animation: confetti-fall 3s linear infinite;
-                }
-            </style>
         `;
-        
+
         overlay.classList.add('active');
-        
-        overlay.onclick = (e) => {
-            if (e.target === overlay) VV.raffle.closeRoulette();
-        };
+        overlay.onclick = function (e) { if (e.target === overlay) overlay.classList.remove('active'); };
     },
+
+    iniciarSorteo() {
+        const participantes = VV.raffle.currentParticipants || [];
+        if (!participantes.length) return;
+
+        const display = document.getElementById('sorteo-display');
+        const nombre = document.getElementById('sorteo-nombre');
+        const btn = document.getElementById('sorteo-btn');
+        if (!display || !btn) return;
+
+        const ganador = participantes[Math.floor(Math.random() * participantes.length)];
+        const inicio = Date.now();
+        const duracion = 4000;
+
+        btn.disabled = true;
+        btn.textContent = 'Sorteando...';
+        display.style.color = '#c084fc';
+
+        function paso() {
+            const t = Date.now() - inicio;
+
+            if (t >= duracion) {
+                display.textContent = '#' + (ganador.unique_number || '---');
+                nombre.textContent = ganador.name || '';
+                display.style.color = '#22c55e';
+                btn.disabled = false;
+                btn.textContent = '🎲 Sortear de nuevo';
+                VV.raffle.guardarGanador(ganador);
+                return;
+            }
+
+            const azar = participantes[Math.floor(Math.random() * participantes.length)];
+            display.textContent = '#' + (azar.unique_number || '---');
+            nombre.textContent = azar.name || '';
+
+            // Se va frenando
+            const p = t / duracion;
+            setTimeout(paso, 45 + p * p * 380);
+        }
+
+        paso();
+    },
+
+    async guardarGanador(ganador) {
+        const raffleId = VV.raffle.currentRaffleId;
+        if (!raffleId) return;
+
+        const res = await supabase.from('raffles').update({
+            status: 'finished',
+            winner_id: ganador.id,
+            winner_name: ganador.name || null,
+            winner_number: ganador.unique_number || null,
+            finished_at: new Date().toISOString()
+        }).eq('id', raffleId);
+
+        if (res.error) console.error('Error guardando ganador:', res.error);
+        else console.log('✅ Ganador guardado:', ganador.name);
+    },
+
     
     // Girar ruleta
     spinRoulette() {
