@@ -212,7 +212,7 @@ VV.raffle = {
             description: description,
             prizeType: prizeType,
             prizeData: prizeData,
-            target: target,
+            neighborhood: target === 'all' ? null : target,
             status: 'active',
             winnerId: null,
             winnerName: null,
@@ -284,7 +284,8 @@ VV.raffle = {
         
         // Filtrar por barrio si es necesario
         const participants = users.filter(u => 
-            raffle.target === 'all' || u.neighborhood === raffle.target
+        !raffle.neighborhood || raffle.neighborhood === 'all' || u.neighborhood === raffle.neighborhood
+
         );
         
         if (participants.length === 0) {
@@ -563,8 +564,7 @@ VV.raffle = {
             await supabase.from('announcements').insert([{
                 title: `🎉 ¡Ganador del Sorteo: ${raffle.title}!`,
                 content: `¡Felicitaciones ${raffle.winnerName} #${raffle.winnerNumber}!\n\n${instrucciones}\n\n📞 Contacto: Escribinos por WhatsApp al número que aparece en "Consultar" o enviános un mensaje desde la app.\n\n🎁 Recordá: ¡Los sorteos de Vecinos Virtuales son totalmente GRATIS!`,
-                neighborhood: raffle.target === 'all' ? null : raffle.target,
-                target: raffle.target,
+                neighborhood: raffle.neighborhood === 'all' ? null : raffle.neighborhood,
                 active: true,
                 important: true,
                 expires_at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString()
@@ -604,11 +604,12 @@ VV.raffle = {
         const raffles = JSON.parse(localStorage.getItem('raffles') || '[]');
         const activeRaffles = raffles.filter(r => 
             r.status === 'active' && 
-            (r.target === 'all' || r.target === VV.data.neighborhood)
+            (!r.neighborhood || r.neighborhood === 'all' || r.neighborhood === VV.data.neighborhood)
+
         );
         const completedRaffles = raffles.filter(r => 
             r.status === 'completed' && 
-            (r.target === 'all' || r.target === VV.data.neighborhood)
+            (!r.neighborhood || r.neighborhood === 'all' || r.neighborhood === VV.data.neighborhood)
         ).slice(0, 5); // Últimos 5
         
         let overlay = document.getElementById('raffles-view-overlay');
