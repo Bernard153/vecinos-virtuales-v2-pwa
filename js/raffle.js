@@ -300,6 +300,7 @@ VV.raffle = {
     showRoulette(raffle, participants) {
         VV.raffle.currentParticipants = participants;
         VV.raffle.currentRaffleId = raffle.id;
+        VV.raffle.currentRaffle = raffle;
 
         let overlay = document.getElementById('roulette-overlay');
         if (!overlay) {
@@ -354,6 +355,8 @@ VV.raffle = {
                                border:1px solid #cbd5e1;background:white;cursor:pointer;">
                     Cerrar
                 </button>
+                <div id="sorteo-acciones" style="margin-top:0.75rem;"></div>
+
             </div>
         `;
 
@@ -388,6 +391,18 @@ VV.raffle = {
                 btn.disabled = false;
                 btn.textContent = '🎲 Sortear de nuevo';
                 VV.raffle.guardarGanador(ganador);
+                VV.raffle._ultimoGanador = ganador;
+
+                const acciones = document.getElementById('sorteo-acciones');
+                if (acciones) {
+                    acciones.innerHTML =
+                        '<button onclick="VV.raffle.avisarGanador()" ' +
+                        'style="width:100%;padding:0.7rem;border-radius:10px;border:none;' +
+                        'cursor:pointer;background:#25d366;color:white;font-weight:700;">' +
+                        '📩 Avisar al ganador</button>';
+                }
+
+
                 return;
             }
 
@@ -417,6 +432,43 @@ VV.raffle = {
 
         if (res.error) console.error('Error guardando ganador:', res.error);
         else console.log('✅ Ganador guardado:', ganador.name);
+    },
+    async avisarGanador() {
+        const ganador = VV.raffle._ultimoGanador;
+        const raffle = VV.raffle.currentRaffle;
+        if (!ganador || !raffle) return;
+
+        const res = await supabase.from('buzon_mensajes').insert([{
+            user_id: ganador.id,
+            tipo: 'sorteo',
+            asunto: '¡Ganaste el sorteo!',
+            mensaje: 'Felicitaciones, ganaste el sorteo "' + raffle.title + '". ' +
+                     'Premio: ' + (raffle.prize || 'a coordinar') + '. ' +
+                     'Contactate con la comisión del barrio para retirarlo.',
+            estado: 'nuevo'
+        }]);
+
+        if (res.error) {
+            console.error('Error enviando mensaje:', res.error);
+            alert('No se pudo enviar el mensaje: ' + res.error.message);
+        } else {
+            VV.utils.showSuccess('Mensaje enviado al buzón del ganador');
+        }
+
+        if (ganador.phone) {
+            const tel = String(ganador.phone).replace(/\D/g, '');
+            const wa = tel.length === 10 ? '549' + tel : tel;
+            const texto = encodeURIComponent(
+                '¡Felicitaciones ' + (ganador.name || '') + '! 🎉\n' +
+                'Ganaste el sorteo "' + raffle.title + '".\n' +
+                'Premio: ' + (raffle.prize || 'a coordinar') + '.\n' +
+                'Coordiná con la comisión del barrio para retirarlo.'
+            );
+
+            if (confirm('¿Querés avisarle también por WhatsApp?')) {
+                window.open('https://wa.me/' + wa + '?text=' + texto, '_blank');
+            }
+        }
     },
 
     
