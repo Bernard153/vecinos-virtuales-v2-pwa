@@ -4,7 +4,8 @@
 (function () {
     'use strict';
 
-    var URL_APP = 'https://vecinos-virtuales-v2-pwa.pages.dev';
+    var URL_APP = 'https://vecinos-virtuales.com';
+
     var deferredPrompt = null;
 
     function yaInstalada() {
