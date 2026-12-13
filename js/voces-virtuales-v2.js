@@ -1530,7 +1530,10 @@ window.addEventListener('DOMContentLoaded', () => {
             document.getElementById('wallet-balance-display').innerHTML = '<span style="color:#94a3b8;font-size:0.8rem;">Iniciá sesión</span>';
         }
     }
+});
+
 // ========== FILTROS DE CÁMARA ==========
+
 VV_VOCES_V2.setFilter = function(filter, btn) {
     this.currentFilter = filter === 'none' ? '' : filter;
     const preview = document.getElementById('vv-camara-preview');
@@ -1884,8 +1887,6 @@ VV_VOCES_V2.onEditedFileSelected = function() {
     }
 };
 
-
-});
 
 
 
