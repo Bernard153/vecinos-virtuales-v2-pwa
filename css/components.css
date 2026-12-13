@@ -747,7 +747,7 @@
 }
 
 /* 4. CONTENIDO PRINCIPAL — Sin scroll horizontal */
-@media (max-width: 768px) {
+    @media (max-width: 768px) {
     .main-content {
         padding: 0.5rem !important;
         overflow-x: hidden !important;
@@ -756,10 +756,11 @@
     }
     
     .content-section {
-        padding: 0.5rem !important;
+        padding: 0.5rem 0.5rem 160px 0.5rem !important;
         width: 100% !important;
         box-sizing: border-box !important;
     }
+
     
     /* Todos los contenedores dentro del dashboard */
     #dashboard > div,

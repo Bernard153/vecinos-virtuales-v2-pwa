@@ -608,8 +608,9 @@
     }
     
     .content-section {
-        padding: 0.5rem !important;
+        padding: 0.5rem 0.5rem 160px 0.5rem !important;
     }
+
     
     /* Botones de módulos - que no se centren fuera de pantalla */
     .vv-btn-tab {
@@ -649,6 +650,11 @@
         flex: 0 0 auto;
         white-space: nowrap;
     }
+    @media (max-width: 768px) {
+    .content-section {
+        padding-bottom: 160px !important;
+    }
+
 }
 
 
