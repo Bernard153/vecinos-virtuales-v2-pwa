@@ -14,10 +14,14 @@
     function enTemporada(d) {
         var m = d.getMonth() + 1;
         var dia = d.getDate();
-        if (m === MES_INICIO) return dia >= DIA_INICIO;
-        if (m === MES_FIN)    return dia <= DIA_FIN;
+
+        if (m === 12) return true;              // diciembre: todo el mes
+        if (m === 11) return dia >= DIA_INICIO; // noviembre: desde el día de inicio
+        if (m === 1)  return dia <= DIA_FIN;    // enero: hasta el día de fin
+
         return false;
     }
+
 
     function nieve(activo) {
         var el = document.getElementById('nav-nieve');

@@ -465,7 +465,7 @@ body {
 }
 
 .content-section {
-    display: none;
+    padding-bottom: 140px;
 }
 
 .content-section.active {
