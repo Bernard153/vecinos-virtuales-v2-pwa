@@ -166,9 +166,6 @@
     }
 
 
-
-
-
     function detalle(ref) {
         var it = _items[ref];
         if (!it) return;
@@ -404,7 +401,48 @@
                 });
             }
 
+        },
+        {
+            id: 'vecinos',
+            titulo: 'Vecinos del Barrio',
+            icono: 'fa-users',
+            color: '#38bdf8',
+            borde: 'rgba(56,189,248,0.3)',
+            verTodo: "VV.utils.showSection('perfiles')",
+            vacio: 'Todavía no hay perfiles visibles en tu barrio.',
+            cargar: async function () {
+                var barrio = (window.VV && VV.data && VV.data.neighborhood) || null;
+
+                var q = supabase.from('directorio_usuarios')
+                    .select('id,name,avatar,neighborhood,photo_url,bio')
+                    .order('name', { ascending: true })
+                    .limit(9);
+
+                if (barrio) q = q.eq('neighborhood', barrio);
+
+                var r = await q;
+
+                return (r.data || []).map(function (u) {
+                    var emoji = '👤';
+                    try {
+                        if (window.VV && VV.avatars && VV.avatars.getUserAvatar) {
+                            var a = VV.avatars.getUserAvatar(u.id);
+                            if (a && a.emoji) emoji = a.emoji;
+                        }
+                    } catch (e) {}
+
+                    return {
+                        titulo: u.name || 'Vecino',
+                        sub: u.bio ? u.bio.slice(0, 40) : (u.neighborhood || ''),
+                        img: u.photo_url || '',
+                        emoji: emoji,
+                        grad: 'linear-gradient(135deg,#0369a1,#38bdf8)',
+                        onclick: "VV.utils.showSection('perfiles')"
+                    };
+                });
+            }
         }
+
     ];
 
 
