@@ -553,9 +553,12 @@ VV.banner = {
                                 border: 2px solid var(--gray-200);
                             " onmouseover="this.style.borderColor='var(--warning-orange)'; this.style.transform='translateY(-4px)'" onmouseout="this.style.borderColor='var(--gray-200)'; this.style.transform='translateY(0)'">
                                 <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
-                                    <div style="font-size: 3rem; width: 70px; height: 70px; display: flex; align-items: center; justify-content: center; background: var(--gray-100); border-radius: 50%;">
-                                        ${sponsor.logo}
+                                    <div style="font-size: 3rem; width: 70px; height: 70px; display: flex; align-items: center; justify-content: center; background: var(--gray-100); border-radius: 50%; overflow: hidden;">
+                                        ${(sponsor.image_url || sponsor.logo || '').startsWith('http')
+                                            ? `<img src="${sponsor.image_url || sponsor.logo}" alt="" style="width:100%;height:100%;object-fit:cover;">`
+                                            : (sponsor.logo || '🏪')}
                                     </div>
+
                                     <div style="flex: 1;">
                                         <h4 style="margin: 0 0 0.25rem 0; color: var(--gray-800); font-size: 1.1rem;">${sponsor.business_name || sponsor.name}</h4>
                                         <p style="font-size: 0.85rem; color: var(--primary-blue); margin: 0.1rem 0;">📍 ${sponsor.neighborhood || 'Sin barrio'}</p>

@@ -47,14 +47,8 @@
             tipo: 'Grupo', icono: '👥', color: '#38bdf8',
             ver: "VV.grupos.abrir()",
             filtro: { visibilidad: 'barrio' }
-        },
-        {
-            tabla: 'sponsors',
-            select: 'id,business_name,created_at,neighborhood',
-            tipo: 'Comercio', icono: '📢', color: '#34d399',
-            ver: "VV.banner.showAllSponsors()",
-            filtro: { active: true }
         }
+        
     ];
 
     async function cargar() {
