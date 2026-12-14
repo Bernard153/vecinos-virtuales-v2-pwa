@@ -47,6 +47,15 @@
             tipo: 'Grupo', icono: '👥', color: '#38bdf8',
             ver: "VV.grupos.abrir()",
             filtro: { visibilidad: 'barrio' }
+        },
+        {
+            tabla: 'sponsors',
+            select: 'id,business_name,created_at,neighborhood',
+            tipo: 'Comercio', icono: '📢', color: '#34d399',
+            filtro: { active: true },
+            verFn: function (item) {
+                return "VV.banner.showSponsorCard('" + item.id + "')";
+            }
         }
         
     ];
@@ -56,7 +65,7 @@
             var q = supabase.from(f.tabla)
                 .select(f.select)
                 .order('created_at', { ascending: false })
-                .limit(5);
+                .limit(2);
 
             if (f.filtro) {
                 Object.keys(f.filtro).forEach(function (k) { q = q.eq(k, f.filtro[k]); });
@@ -73,7 +82,8 @@
                     titulo: item.title || item.titulo || item.name || item.business_name || 'Sin título',
                     barrio: item.neighborhood || '',
                     fecha: item.created_at,
-                    ver: f.ver
+                    ver: f.verFn ? f.verFn(item) : f.ver
+
                 };
             });
         }));

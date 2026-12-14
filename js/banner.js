@@ -608,7 +608,61 @@ VV.banner = {
             if (e.target === overlay) VV.banner.closeAllSponsors();
         };
     },
-    
+    // Ficha individual de un anunciante
+    showSponsorCard(sponsorId) {
+        const sponsor = VV.banner.getActiveBanners().find(s => s.id === sponsorId);
+        if (!sponsor) { alert('No se encontró el anunciante'); return; }
+
+        let overlay = document.getElementById('sponsor-card-overlay');
+        if (overlay) overlay.remove();
+
+        const logo = sponsor.image_url || sponsor.logo || '';
+        const esImagen = logo.startsWith('http');
+
+        overlay = document.createElement('div');
+        overlay.id = 'sponsor-card-overlay';
+        overlay.className = 'modal-overlay active';
+        overlay.style.zIndex = '100001';
+
+        overlay.innerHTML = `
+            <div class="modal-form" style="max-width:420px;text-align:center;">
+                <div style="width:90px;height:90px;margin:0 auto 0.75rem;border-radius:50%;overflow:hidden;
+                            background:var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:2.5rem;">
+                    ${esImagen ? `<img src="${logo}" alt="" style="width:100%;height:100%;object-fit:cover;">` : (logo || '🏪')}
+                </div>
+
+                <h3 style="margin:0;">${sponsor.business_name || sponsor.name}</h3>
+                <p style="margin:0.25rem 0 0.75rem;color:var(--gray-600);font-size:0.85rem;">
+                    📍 ${sponsor.neighborhood || 'Sin barrio'}
+                </p>
+
+                <p style="color:var(--gray-700);font-size:0.9rem;line-height:1.5;">
+                    ${sponsor.description || 'Conocé más sobre este negocio del barrio.'}
+                </p>
+
+                <div style="display:flex;flex-direction:column;gap:0.5rem;margin-top:1rem;">
+                    ${sponsor.contact ? `
+                        <a href="tel:${sponsor.contact}" style="padding:0.65rem;border-radius:10px;background:#3b82f6;color:white;text-decoration:none;font-weight:700;font-size:0.85rem;">
+                            📞 ${sponsor.contact}
+                        </a>` : ''}
+                    ${sponsor.website ? `
+                        <a href="${sponsor.website}" target="_blank" rel="noopener" style="padding:0.65rem;border-radius:10px;background:#8b5cf6;color:white;text-decoration:none;font-weight:700;font-size:0.85rem;">
+                            🌐 Ver sitio web
+                        </a>` : ''}
+                </div>
+
+                <button onclick="document.getElementById('sponsor-card-overlay').remove()"
+                        style="width:100%;margin-top:0.75rem;padding:0.6rem;border-radius:10px;
+                               border:1px solid #cbd5e1;background:white;cursor:pointer;">
+                    Cerrar
+                </button>
+            </div>
+        `;
+
+        document.body.appendChild(overlay);
+        overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+    },
+
     // Cerrar modal de todos los anunciantes
     closeAllSponsors() {
         const overlay = document.getElementById('all-sponsors-overlay');
