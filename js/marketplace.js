@@ -177,24 +177,26 @@ VV.marketplace = {
                         <button class="btn-edit" onclick="VV.marketplace.showForm('${p.id}')">
                             <i class="fas fa-edit"></i> Editar
                         </button>
-                        ${!isOwner ? `
-                        <button class="btn-primary" onclick="event.stopPropagation(); VV.chat.consultar('${p.id}', '${p.seller_id}')">
-                            <i class="fas fa-comment"></i> Consultar
-                        </button>
-                        ` : ''}
-
                         <button class="btn-delete" onclick="VV.marketplace.deleteProduct('${p.id}')">
                             <i class="fas fa-trash"></i> Eliminar
                         </button>
                     </div>
                 ` : canModerate ? `
                     <div style="margin-top: 1rem;">
+                        <button class="btn-primary" onclick="event.stopPropagation(); VV.chat.consultar('${p.id}', '${p.seller_id}')" style="width: 100%; margin-bottom: 0.5rem;">
+                            <i class="fas fa-comment"></i> Consultar al vendedor
+                        </button>
                         <button class="btn-delete" onclick="VV.marketplace.deleteProduct('${p.id}')" style="width: 100%;">
+
                             <i class="fas fa-trash"></i> Eliminar (Moderador)
                         </button>
                     </div>
                 ` : `
+                    <button class="btn-primary" onclick="event.stopPropagation(); VV.chat.consultar('${p.id}', '${p.seller_id}')" style="width: 100%; margin-top: 1rem;">
+                        <i class="fas fa-comment"></i> Consultar al vendedor
+                    </button>
                     <div class="quantity-input" style="margin-top: 1rem;">
+
                         <label style="font-size: 0.85rem; color: var(--gray-600);">Cantidad:</label>
                         <input type="number" id="qty-${p.id}" min="0.01" step="0.01" value="1" style="width: 100%; padding: 0.5rem; border: 1px solid var(--gray-300); border-radius: 4px; margin: 0.25rem 0;">
                     </div>
