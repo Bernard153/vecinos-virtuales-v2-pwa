@@ -177,6 +177,12 @@ VV.marketplace = {
                         <button class="btn-edit" onclick="VV.marketplace.showForm('${p.id}')">
                             <i class="fas fa-edit"></i> Editar
                         </button>
+                        ${!isOwner ? `
+                        <button class="btn-primary" onclick="event.stopPropagation(); VV.chat.consultar('${p.id}', '${p.seller_id}')">
+                            <i class="fas fa-comment"></i> Consultar
+                        </button>
+                        ` : ''}
+
                         <button class="btn-delete" onclick="VV.marketplace.deleteProduct('${p.id}')">
                             <i class="fas fa-trash"></i> Eliminar
                         </button>
