@@ -87,10 +87,22 @@ VV.marketplace = {
             return;
         }
 
-        const neighborhoodProducts = VV.data.products.filter(p =>
+        const busqueda = (document.getElementById('product-search')?.value || '').trim().toLowerCase();
+        const categoria = (document.getElementById('category-filter')?.value || '').trim();
 
-            !p.neighborhood || isSameNeighborhood(p.neighborhood, VV.data.neighborhood)
-        ).sort((a, b) => {
+        const neighborhoodProducts = VV.data.products.filter(p => {
+            if (p.neighborhood && !isSameNeighborhood(p.neighborhood, VV.data.neighborhood)) return false;
+
+            if (categoria && (p.category || '') !== categoria) return false;
+
+            if (busqueda) {
+                const texto = ((p.product || '') + ' ' + (p.description || '') + ' ' + (p.category || '')).toLowerCase();
+                if (!texto.includes(busqueda)) return false;
+            }
+
+            return true;
+        }).sort((a, b) => {
+
             const aVIP = VV.avatars.getUserTier(a.seller_id) === 'vip';
             const bVIP = VV.avatars.getUserTier(b.seller_id) === 'vip';
             if (aVIP && !bVIP) return -1;
@@ -101,15 +113,17 @@ VV.marketplace = {
         });
 
         if (neighborhoodProducts.length === 0) {
+            const filtrando = busqueda || categoria;
             container.innerHTML = `
                 <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--gray-600);">
-                    <i class="fas fa-shopping-bag" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;"></i>
-                    <h3>No hay productos en tu barrio</h3>
-                    <p>Sé el primero en publicar productos en ${VV.data.neighborhood}</p>
+                    <i class="fas ${filtrando ? 'fa-search' : 'fa-shopping-bag'}" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;"></i>
+                    <h3>${filtrando ? 'No encontramos resultados' : 'No hay productos en tu barrio'}</h3>
+                    <p>${filtrando ? 'Probá con otra palabra o categoría.' : 'Sé el primero en publicar productos en ' + VV.data.neighborhood}</p>
                 </div>
             `;
             return;
         }
+
 
         container.innerHTML = neighborhoodProducts.map(p => {
             const isOwner = p.seller_id === VV.data.user.id;

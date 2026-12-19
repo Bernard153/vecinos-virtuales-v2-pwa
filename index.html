@@ -1315,12 +1315,20 @@
                         </div>
                     </div>
                     
+                    <!-- Buscador -->
+                    <div style="margin-bottom: 1rem;">
+                        <input type="search" id="product-search" placeholder="🔍 Buscar producto..."
+                               oninput="VV.marketplace.loadShopping()"
+                               style="width:100%;padding:0.75rem 1rem;border:1px solid var(--gray-300);border-radius:10px;font-size:0.95rem;box-sizing:border-box;">
+                    </div>
+
                     <!-- Filtros Tradicionales -->
                     <div class="filters" style="margin-bottom: 1rem;">
-                        <select id="category-filter">
+                        <select id="category-filter" onchange="VV.marketplace.loadShopping()">
                             <option value="">Todas las categorías</option>
                         </select>
                     </div>
+
                     
                     <div class="products-grid" id="all-products"></div>
                 </section>
