@@ -80,21 +80,38 @@
             var otro = c.comprador_id === yo ? c.vendedor_id : c.comprador_id;
 
             var nombreOtro = 'Vecino';
+            var avatarOtro = '👤';
+
             var u = await supabase.from('users').select('name').eq('id', otro).maybeSingle();
             if (u.data && u.data.name) nombreOtro = u.data.name;
+
+            try {
+                if (window.VV && VV.avatars && VV.avatars.getUserAvatar) {
+                    var a = VV.avatars.getUserAvatar(otro);
+                    if (a && a.emoji) avatarOtro = a.emoji;
+                }
+            } catch (e) {}
 
             var tituloProd = c.products && c.products.product ? c.products.product : 'Consulta';
 
             el.innerHTML =
                 '<div class="modal-form" style="max-width:520px;display:flex;flex-direction:column;height:80vh;">' +
-                    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">' +
-                        '<div style="min-width:0;">' +
-                            '<h3 style="margin:0;font-size:1rem;">💬 ' + esc(nombreOtro) + '</h3>' +
-                            '<p style="margin:0;font-size:0.75rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
-                                esc(tituloProd) + '</p>' +
+                    '<div style="display:flex;align-items:center;gap:0.6rem;padding-bottom:0.6rem;border-bottom:1px solid #e2e8f0;margin-bottom:0.5rem;">' +
+                        '<div style="width:38px;height:38px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#312e81);display:flex;align-items:center;justify-content:center;font-size:1.2rem;">' +
+                            avatarOtro +
                         '</div>' +
-                        '<button onclick="document.getElementById(\'chat-overlay\').remove()" ' +
-                        'style="background:none;border:none;font-size:1.3rem;cursor:pointer;color:#94a3b8;">✕</button>' +
+                        '<div style="flex:1;min-width:0;">' +
+                            '<div style="font-weight:700;font-size:0.95rem;color:#1e293b;">' + esc(nombreOtro) + '</div>' +
+                            '<div style="font-size:0.72rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+                                esc(tituloProd) +
+                            '</div>' +
+                        '</div>' +
+                        '<button onclick="VV.chat.reportar(\'' + convId + '\')" title="Denunciar" ' +
+                            'style="background:none;border:none;font-size:1rem;cursor:pointer;color:#94a3b8;">🚩</button>' +
+                        '<button onclick="VV.chat.eliminar(\'' + convId + '\')" title="Eliminar" ' +
+                            'style="background:none;border:none;font-size:1rem;cursor:pointer;color:#94a3b8;">🗑️</button>' +
+                        '<button onclick="document.getElementById(\'chat-overlay\').remove()" title="Cerrar" ' +
+                            'style="background:none;border:none;font-size:1.2rem;cursor:pointer;color:#94a3b8;">✕</button>' +
                     '</div>' +
                     '<div id="chat-lista" style="flex:1;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;padding:0.75rem;background:#f8fafc;margin-bottom:0.5rem;"></div>' +
                     '<div style="display:flex;gap:0.5rem;">' +
@@ -110,7 +127,6 @@
 
             await VV_chat.cargar();
         },
-
         cargar: async function () {
             if (!convActual) return;
             var cont = document.getElementById('chat-lista');
@@ -125,10 +141,27 @@
             var msgs = r.data || [];
             var yo = usuario().id;
 
+            // Nombres de los autores
+            var ids = [];
+            msgs.forEach(function (m) {
+                if (ids.indexOf(m.autor_id) === -1) ids.push(m.autor_id);
+            });
+
+            var nombres = {};
+            if (ids.length) {
+                var us = await supabase.from('users').select('id,name').in('id', ids);
+                (us.data || []).forEach(function (u) { nombres[u.id] = u.name; });
+            }
+
+            function nombreDe(id) {
+                return id === yo ? 'Vos' : (nombres[id] || 'Vecino');
+            }
+
             cont.innerHTML = msgs.length
                 ? msgs.map(function (m) {
                     var mio = m.autor_id === yo;
-                    return '<div style="display:flex;justify-content:flex-end;margin-bottom:0.4rem;">' +
+                    return '<div style="display:flex;flex-direction:column;align-items:' + (mio ? 'flex-end' : 'flex-start') + ';margin-bottom:0.5rem;">' +
+                        '<div style="font-size:0.68rem;color:#64748b;margin-bottom:0.1rem;">' + esc(nombreDe(m.autor_id)) + '</div>' +
                         '<div style="max-width:78%;padding:0.45rem 0.7rem;border-radius:10px;font-size:0.85rem;' +
                             (mio ? 'background:#8b5cf6;color:white;' : 'background:white;border:1px solid #e2e8f0;color:#1e293b;') + '">' +
                             esc(m.contenido) +
@@ -140,6 +173,7 @@
 
             cont.scrollTop = cont.scrollHeight;
         },
+
 
         enviar: async function () {
             var input = document.getElementById('chat-input');
@@ -158,6 +192,27 @@
 
             await VV_chat.cargar();
         },
+        reportar: function (convId) {
+            if (typeof denunciarPublicacion === 'function') {
+                denunciarPublicacion(convId, 'chat');
+            } else {
+                alert('No se pudo abrir el formulario de denuncia');
+            }
+        },
+
+        eliminar: async function (convId) {
+            if (!confirm('¿Eliminar esta conversación? Se borran todos los mensajes.')) return;
+
+            var r = await supabase.from('chat_conversaciones').delete().eq('id', convId);
+
+            if (r.error) { alert('Error: ' + r.error.message); return; }
+
+            var el = document.getElementById('chat-overlay');
+            if (el) el.remove();
+
+            VV_chat.bandeja();
+        },
+
 
         bandeja: async function () {
             var yo = usuario();
