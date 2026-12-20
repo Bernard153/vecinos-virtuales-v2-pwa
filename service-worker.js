@@ -1,5 +1,5 @@
 // Service Worker para Vecinos Virtuales
-const CACHE_NAME = 'vecinos-virtuales-v71';
+const CACHE_NAME = 'vecinos-virtuales-v72';
 const urlsToCache = [
   '/',
   '/index.html',
