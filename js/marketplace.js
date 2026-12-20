@@ -333,6 +333,11 @@ VV.marketplace = {
                         <i class="fas fa-search-dollar"></i> ¿Lo viste más barato?
                     </button>
                 </div>
+                ${p.seller_id !== VV.data.user.id ? `
+                <button class="btn-primary" onclick="event.stopPropagation(); VV.chat.consultar('${p.id}', '${p.seller_id}')" style="width: 100%; margin-top: 1rem;">
+                    <i class="fas fa-comment"></i> Consultar al vendedor
+                </button>
+                ` : ''}
                 <div class="quantity-input" style="margin-top: 1rem;">
                     <label style="font-size: 0.85rem; color: var(--gray-600);">Cantidad:</label>
                     <input type="number" id="qty-${p.id}" min="0.01" step="0.01" value="1" style="width: 100%; padding: 0.5rem; border: 1px solid var(--gray-300); border-radius: 4px; margin: 0.25rem 0;">
@@ -340,6 +345,7 @@ VV.marketplace = {
                 <button class="btn-primary" onclick="VV.marketplace.addToCart('${p.id}')" style="width: 100%; margin-top: 0.5rem;">
                     <i class="fas fa-plus"></i> Agregar a Agenda
                 </button>
+
                 <button class="btn-secondary" onclick="VV.marketplace.compareProduct('${p.product}')" style="width: 100%; margin-top: 0.5rem;">
                     <i class="fas fa-balance-scale"></i> Comparar Precios
                 </button>
