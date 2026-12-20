@@ -1360,9 +1360,15 @@ VV.marketplace = {
                     <i class="fas fa-map-marker-alt"></i> Ver ubicación en el mapa
                 </button>
                 ${p.description ? `<p style="color: var(--gray-600); font-size: 0.9rem;">${sanitizeText(p.description)}</p>` : ''}
+                ${p.seller_id !== VV.data.user.id ? `
+                <button class="btn-primary" onclick="event.stopPropagation(); VV.chat.consultar('${p.id}', '${p.seller_id}')" style="width: 100%; margin-top: 0.5rem;">
+                    <i class="fas fa-comment"></i> Consultar al vendedor
+                </button>
+                ` : ''}
                 <button class="btn-primary" onclick="VV.reservations.create('${p.id}')" style="width: 100%; margin-top: 0.5rem; background: linear-gradient(135deg, var(--primary-blue), var(--primary-purple));">
                     <i class="fas fa-calendar-check"></i> Reservar
                 </button>
+
                 <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
                     <button class="btn-secondary" onclick="VV.marketplace.addToCart('${p.id}')" style="flex: 1; font-size: 0.85rem;">
                         <i class="fas fa-plus"></i> Agenda
