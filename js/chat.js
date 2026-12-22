@@ -335,7 +335,14 @@
     }
 
 
+       if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { montarBoton(0); });
+    } else {
+        montarBoton(0);
+    }
+
     window.VV = window.VV || {};
 
     window.VV.chat = VV_chat;
 })();
+

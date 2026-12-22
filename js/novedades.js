@@ -25,7 +25,7 @@
     var FUENTES = [
         {
             tabla: 'products',
-            select: 'id,title,name,created_at,neighborhood',
+            select: 'id,product,created_at,neighborhood',
             tipo: 'Producto', icono: '🛒', color: '#10b981',
             ver: "VV.utils.showSection('shopping')"
         },
@@ -83,6 +83,8 @@
                     barrio: item.neighborhood || '',
                     fecha: item.created_at,
                     ver: f.verFn ? f.verFn(item) : f.ver
+                    titulo: item.title || item.titulo || item.name || item.business_name || item.product || 'Sin título',
+
 
                 };
             });
