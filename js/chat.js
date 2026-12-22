@@ -64,7 +64,7 @@
         abrir: async function (convId) {
             convActual = convId;
             var el = overlay('chat-overlay');
-            el.innerHTML = '<div class="modal-form" style="max-width:520px;"><p style="text-align:center;color:#94a3b8;">Cargando...</p></div>';
+            el.innerHTML = '<div class="modal-form" style="max-width:520px;"><p style="text-align:center;color:#94a3b8;">...</p></div>';
 
             var conv = await supabase.from('chat_conversaciones')
                 .select('id,producto_id,comprador_id,vendedor_id,products(product)')
@@ -192,6 +192,39 @@
 
             await VV_chat.cargar();
         },
+        actualizarBadge: async function () {
+            var yo = usuario();
+            if (!yo) return;
+
+            var r = await supabase.from('notificaciones')
+                .select('id', { count: 'exact', head: true })
+                .eq('user_id', yo.id)
+                .eq('leida', false);
+
+            var n = r.count || 0;
+            var badge = document.getElementById('chat-badge');
+            if (!badge) return;
+
+            if (n > 0) {
+                badge.textContent = n > 9 ? '9+' : n;
+                badge.style.display = 'flex';
+            } else {
+                badge.style.display = 'none';
+            }
+        },
+
+        marcarLeidas: async function () {
+            var yo = usuario();
+            if (!yo) return;
+
+            await supabase.from('notificaciones')
+                .update({ leida: true })
+                .eq('user_id', yo.id)
+                .eq('leida', false);
+
+            VV_chat.actualizarBadge();
+        },
+
         reportar: function (convId) {
             if (typeof denunciarPublicacion === 'function') {
                 denunciarPublicacion(convId, 'chat');
@@ -226,6 +259,28 @@
                 .or('comprador_id.eq.' + yo.id + ',vendedor_id.eq.' + yo.id)
                 .order('updated_at', { ascending: false })
                 .limit(30);
+            
+            var notifs = await supabase.from('notificaciones')
+                .select('id,titulo,mensaje,referencia_id,created_at')
+                .eq('user_id', yo.id)
+                .eq('leida', false)
+                .order('created_at', { ascending: false })
+                .limit(10);
+                        
+            var bloqueNotifs = (notifs.data && notifs.data.length)
+                ? '<div style="margin-bottom:0.75rem;">' +
+                    '<div style="font-size:0.75rem;font-weight:700;color:#ef4444;margin-bottom:0.35rem;">🔔 Novedades</div>' +
+                    notifs.data.map(function (n) {
+                        return '<div onclick="document.getElementById(\'chat-bandeja\').remove(); VV.chat.abrir(\'' + n.referencia_id + '\')" ' +
+                            'style="padding:0.5rem;background:#fef2f2;border-radius:8px;margin-bottom:0.35rem;cursor:pointer;font-size:0.8rem;">' +
+                            '<div style="font-weight:600;color:#991b1b;">' + esc(n.titulo) + '</div>' +
+                            '<div style="color:#64748b;">' + esc(n.mensaje) + '</div>' +
+                        '</div>';
+                    }).join('') +
+                '</div>'
+                : '';
+
+
 
             var lista = r.data || [];
 
@@ -253,9 +308,7 @@
              el.onclick = function (e) { if (e.target === el) el.remove(); };
         }
     };
-
     function montarBoton(intentos) {
-
         intentos = intentos || 0;
         var yo = usuario();
         if (!yo) {
@@ -266,7 +319,9 @@
 
         var b = document.createElement('button');
         b.id = 'chat-fab';
-        b.innerHTML = '💬';
+        b.innerHTML = '💬<span id="chat-badge" style="display:none;position:absolute;top:-4px;right:-4px;' +
+            'background:#ef4444;color:white;font-size:0.65rem;font-weight:700;min-width:18px;height:18px;' +
+            'border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0 4px;"></span>';
         b.title = 'Mis conversaciones';
         b.style.cssText =
             'position:fixed;bottom:144px;left:16px;width:48px;height:48px;border-radius:50%;' +
@@ -274,13 +329,11 @@
             'font-size:1.3rem;cursor:pointer;box-shadow:0 4px 14px rgba(139,92,246,.45);z-index:9000;';
         b.onclick = function () { VV_chat.bandeja(); };
         document.body.appendChild(b);
+
+        VV_chat.actualizarBadge();
+        setInterval(function () { VV_chat.actualizarBadge(); }, 60000);
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function () { montarBoton(0); });
-    } else {
-        montarBoton(0);
-    }
 
     window.VV = window.VV || {};
 
